@@ -50,8 +50,13 @@
     GitHub repository in Owner/Repo format. Defaults to falcon-network-services/avd-installers.
     Override for testing with forks.
 
-.PARAMETER GitHubBranch
-    GitHub branch name. Defaults to main. Override for testing with feature branches.
+.PARAMETER GitHubRef
+    Git ref to fetch application scripts from: a release tag (vX.Y.Z), a branch, or a
+    commit SHA. Defaults to the release tag this copy of the orchestrator was published
+    under. The ref is resolved to a commit SHA once at start, and every script is fetched
+    from that commit, so the run is reproducible and the log records exactly what ran.
+    Branches (including main) are unpinned and are for testing only.
+    Alias: -GitHubBranch (retained for existing command lines).
 
 .PARAMETER GitHubToken
     GitHub Personal Access Token for private repositories. If omitted, requests are
@@ -67,8 +72,12 @@
     Applies customizations only (no downloads/installs) for all listed apps.
 
 .EXAMPLE
-    .\Update-GoldImage.ps1 -ConfigPath "C:\Scripts\apps-dev.json" -GitHubBranch "feature/test"
-    Uses a custom config and pulls scripts from a feature branch.
+    .\Update-GoldImage.ps1 -ConfigPath "C:\Scripts\apps-dev.json" -GitHubRef "feature/test"
+    Uses a custom config and pulls scripts from a feature branch (unpinned, testing only).
+
+.EXAMPLE
+    .\Update-GoldImage.ps1 -GitHubRef "v1.1.0"
+    Runs a specific release instead of the one this orchestrator defaults to.
 
 .NOTES
     Designed for AVD Gold Image maintenance. Run as Administrator.
@@ -85,7 +94,10 @@ param(
 
     [string]$GitHubRepo = "falcon-network-services/avd-installers",
 
-    [string]$GitHubBranch = "main",
+    # Release tag this orchestrator belongs to. Bumped in the release commit before tagging,
+    # so tag vX.Y.Z always contains an orchestrator that defaults to vX.Y.Z.
+    [Alias('GitHubBranch')]
+    [string]$GitHubRef = "v1.0.0",
 
     [string]$GitHubToken
 )
@@ -325,7 +337,22 @@ Write-Log "============================================================"
 Write-Log "  AVD Gold Image Update - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Write-Log "============================================================"
 Write-Log "Config file: $ConfigPath"
-Write-Log "GitHub source: $GitHubRepo @ $GitHubBranch ($(if ($GitHubToken) { 'authenticated' } else { 'public' }))"
+Write-Log "GitHub source: $GitHubRepo @ $GitHubRef ($(if ($GitHubToken) { 'authenticated' } else { 'public' }))"
+if ($GitHubRef -notmatch '^v\d+\.\d+\.\d+$') {
+    Write-Log "Ref '$GitHubRef' is not a release tag (vX.Y.Z). This run is unpinned and is for testing only." -Level WARN
+}
+# Resolve the ref to a commit SHA once, so every script in this run comes from the same
+# commit even if a branch moves mid-run, and the log records exactly what was executed.
+$ScriptRef = $GitHubRef
+try {
+    $commitUri = "https://api.github.com/repos/$GitHubRepo/commits/$GitHubRef"
+    $commit = Invoke-RestMethod -Uri $commitUri -UseBasicParsing -Headers $GitHubHeaders
+    $ScriptRef = [string]$commit.sha
+    Write-Log "Resolved commit: $ScriptRef"
+}
+catch {
+    Write-Log "Could not resolve '$GitHubRef' to a commit SHA ($($_.Exception.Message)). Fetching scripts by ref name." -Level WARN
+}
 Write-Log "Applications to process: $($AppsToRun.Count)"
 Write-Log "SkipUpdate mode: $SkipUpdate"
 Write-Log "Log file: $LogFile"
@@ -355,7 +382,7 @@ try {
         Write-Log "============================================================"
 
         # Download script from GitHub
-        $scriptUrl  = "https://raw.githubusercontent.com/$GitHubRepo/$GitHubBranch/$($app.ScriptFile)"
+        $scriptUrl  = "https://raw.githubusercontent.com/$GitHubRepo/$ScriptRef/$($app.ScriptFile)"
         $scriptPath = Join-Path $TempDir "Update-$($app.Name).ps1"
 
         try {
@@ -494,6 +521,7 @@ Write-Log ""
 Write-Log "------------------------------------------------------------"
 Write-Log "Total: $($Results.Count) apps | $successCount succeeded | $failedCount failed"
 Write-Log "Total elapsed time: $totalElapsed"
+Write-Log "Source: $GitHubRepo @ $GitHubRef (commit $ScriptRef)"
 Write-Log "Log file: $LogFile"
 Write-Log "============================================================"
 

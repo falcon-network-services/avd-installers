@@ -34,22 +34,24 @@ Copy `apps.example.json` to `C:\Scripts\apps.json` on the gold image and trim it
 
 ### 2. Run the bootstrap one-liner (elevated PowerShell)
 
+The one-liners below run release **v1.0.0**. To run a different release, change the tag in the URL. The bootstrap, the orchestrator, and every application script are all fetched from that tag. See [Releases and Version Pinning](#releases-and-version-pinning).
+
 **Full update** (downloads and installs everything listed in the config):
 
 ```powershell
-$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/main/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f;[System.IO.File]::Delete($f)
+$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f;[System.IO.File]::Delete($f)
 ```
 
 **Customizations only** (no downloads/installs):
 
 ```powershell
-$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/main/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f -SkipUpdate;[System.IO.File]::Delete($f)
+$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f -SkipUpdate;[System.IO.File]::Delete($f)
 ```
 
 **Private forks:** this repository is public, so the one-liners above need no token. A private fork requires a GitHub Personal Access Token with Contents read permission (replace `<PAT>`):
 
 ```powershell
-$f="$env:TEMP\Invoke-GoldImage.ps1";$t="<PAT>";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/main/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing -Headers @{Authorization="token $t"};& $f -GitHubToken $t;[System.IO.File]::Delete($f)
+$f="$env:TEMP\Invoke-GoldImage.ps1";$t="<PAT>";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing -Headers @{Authorization="token $t"};& $f -GitHubToken $t;[System.IO.File]::Delete($f)
 ```
 
 > All scripts require **Run as Administrator**. Logs are written to `%SystemRoot%\Logs\Software\`.
@@ -152,12 +154,12 @@ Apps always run in the dependency order shown in the Execution Order table below
 | `-SkipUpdate` | Switch | | Pass `-SkipUpdate` to all child scripts (customizations only, no downloads) |
 | `-LogPath` | String | `%SystemRoot%\Logs\Software` | Log directory |
 | `-GitHubRepo` | String | `falcon-network-services/avd-installers` | GitHub repo (for testing with forks) |
-| `-GitHubBranch` | String | `main` | GitHub branch (for testing with feature branches) |
+| `-GitHubRef` | String | Current release tag | Release tag, branch, or commit SHA to fetch scripts from. Alias `-GitHubBranch`. Anything other than a `vX.Y.Z` tag logs a WARN and is for testing only |
 | `-GitHubToken` | String | | GitHub PAT for private repos (needs Contents read permission) |
 
 ### Bootstrap Script
 
-**`Invoke-GoldImage.ps1`** downloads the orchestrator from GitHub and executes it, passing all parameters through. This means updates to the orchestrator automatically propagate to all gold images.
+**`Invoke-GoldImage.ps1`** downloads the orchestrator from GitHub and executes it, passing all parameters through. It fetches the orchestrator from the release tag it was published under and passes that tag to the orchestrator as `-GitHubRef`, so a run started from the `v1.0.0` one-liner uses `v1.0.0` end to end. Changes merged to `main` reach gold images only when a new release is tagged and the one-liner is updated.
 
 ### Execution Order
 
@@ -201,6 +203,7 @@ The orchestrator produces a summary report at the end of each run:
 ------------------------------------------------------------
 Total: 17 apps | 17 succeeded | 0 failed
 Total elapsed time: 00:14:22
+Source: falcon-network-services/avd-installers @ v1.0.0 (commit <40-character SHA>)
 ```
 
 ---
@@ -597,6 +600,36 @@ All scripts follow these conventions:
 | **Desktop shortcuts** | Cleaned from `$env:PUBLIC\Desktop` and `$env:USERPROFILE\Desktop` |
 | **Installer cleanup** | Downloaded files removed after install unless `-KeepInstallers` is specified |
 | **Admin check** | `#Requires -RunAsAdministrator` |
+
+## Releases and Version Pinning
+
+Gold images run tagged releases, not `main`. A release is a git tag in the form `vX.Y.Z` (semantic versioning) on a commit in `main`.
+
+| Bump | When |
+|---|---|
+| Major (`X`) | A change that breaks existing `apps.json` files or command lines, such as a renamed or removed app or parameter |
+| Minor (`Y`) | A new application, a new parameter, or a new AVD customization |
+| Patch (`Z`) | A bug fix that changes no interface |
+
+**How a run is pinned:**
+
+- The one-liner URL names the tag, so the bootstrap comes from that tag.
+- The bootstrap and orchestrator each carry the tag in `$ReleaseTag` / the `-GitHubRef` default. The bootstrap passes it to the orchestrator explicitly.
+- The orchestrator resolves the ref to a commit SHA through the GitHub API and fetches every application script from that commit. The SHA is logged at start and in the summary report. If the API call fails, the run logs a WARN and fetches by tag name.
+
+**Cutting a release:**
+
+1. On a branch, set `$ReleaseTag` in `Invoke-GoldImage.ps1`, the `-GitHubRef` default in `Update-GoldImage.ps1`, and the tag in the README one-liners to the new version.
+2. Merge the pull request to `main`.
+3. Tag the merge commit and push the tag immediately. Until the tag exists, the bootstrap on `main` points at a tag that returns 404:
+   ```bash
+   git tag -a v1.1.0 -m "v1.1.0" <merge-commit-sha>
+   git push origin v1.1.0
+   ```
+4. Publish a GitHub release for the tag with the change list.
+5. Record the tag and commit SHA in the image update change record.
+
+Tags are never moved or deleted after they are pushed. A fix ships as a new patch release.
 
 ## Requirements
 

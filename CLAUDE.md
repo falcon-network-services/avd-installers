@@ -88,9 +88,16 @@ Version detection for these apps compares `Get-AppxProvisionedPackage` output ag
 
 ### Bootstrap (`Invoke-GoldImage.ps1`)
 
-- Downloads `Update-GoldImage.ps1` from GitHub and executes it
-- Passes all parameters through via `@args`
+- Downloads `Update-GoldImage.ps1` from the release tag in `$ReleaseTag` (or `-GitHubRef` when passed) and executes it
+- Passes all parameters through via `@args`, plus `-GitHubRef` as a separate hashtable splat when the caller did not pass one (appending to the `$args` array binds it positionally)
 - Enables a single copy-paste one-liner to update any gold image
+
+### Releases
+
+- Gold images run `vX.Y.Z` tags, never `main`. The orchestrator `-GitHubRef` parameter (alias `-GitHubBranch`) defaults to the current release tag and resolves it to a commit SHA before fetching any app script
+- A release commit bumps `$ReleaseTag` in `Invoke-GoldImage.ps1`, the `-GitHubRef` default in `Update-GoldImage.ps1`, and the README one-liners together, so tag `vX.Y.Z` is self-consistent
+- Tag the merge commit and push the tag right after merge. Never move or delete a pushed tag
+- See "Releases and Version Pinning" in `README.md` for the versioning rules and steps
 
 ## When Adding a New Application
 
