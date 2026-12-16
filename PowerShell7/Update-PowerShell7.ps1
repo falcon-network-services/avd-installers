@@ -3,9 +3,15 @@
     Installs or updates PowerShell 7 for AVD Gold Images.
 
 .DESCRIPTION
-    Downloads the latest PowerShell 7 x64 MSI from the GitHub releases API,
+    Downloads the latest PowerShell 7.6 LTS x64 MSI from the GitHub releases API,
     installs it silently, then disables update notifications so the version
     is locked to what's baked into the Gold Image.
+
+    The image tracks the 7.6 LTS line. PowerShell 7.7 and later ship no MSI, only
+    MSIX, and Microsoft documents MSIX gaps for remoting and for execution by
+    system-level services such as Task Scheduler. The 7.6 MSI continues for its
+    LTS lifecycle. Moving to 7.7 or later is a separate change to this script,
+    not something the "latest" release should decide.
 
     Customizations applied:
     - Sets POWERSHELL_UPDATECHECK=Off system environment variable
@@ -56,7 +62,9 @@ $ProgressPreference = "SilentlyContinue"
 # -- Constants -----------------------------------------------------------------
 
 $AppName = "PowerShell 7"
-$GitHubReleasesApi = "https://api.github.com/repos/PowerShell/PowerShell/releases/latest"
+$GitHubReleasesApi = "https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=100"
+# Release line the image tracks. See .DESCRIPTION for why this is not "latest".
+$PwshReleaseLine = "7.6"
 
 $InstallPaths = @(
     "C:\Program Files\PowerShell\7",
@@ -119,29 +127,40 @@ function Get-InstalledPwshVersion {
 function Get-LatestPwshRelease {
     <#
     .SYNOPSIS
-        Queries the GitHub releases API for the latest PowerShell 7 release
-        and returns the download URL for the Windows x64 MSI installer.
+        Queries the GitHub releases API for the newest PowerShell release on the
+        tracked line ($PwshReleaseLine) and returns its Windows x64 MSI asset.
     #>
-    Write-Log "Querying GitHub for latest PowerShell 7 release..."
+    Write-Log "Querying GitHub for latest PowerShell $PwshReleaseLine release..."
     try {
         $headers = @{ "User-Agent" = "PowerShell-AVD-GoldImage" }
         $response = Invoke-WebRequest -Uri $GitHubReleasesApi -UseBasicParsing -Headers $headers -TimeoutSec 30
-        $release = $response.Content | ConvertFrom-Json
+        $releases = @($response.Content | ConvertFrom-Json)
 
-        $tagName = $release.tag_name  # e.g., "v7.5.4"
-        $version = $tagName -replace '^v', ''
+        # Stable releases on the tracked line only (e.g. v7.6.10), newest first
+        $linePattern = '^v' + [regex]::Escape($PwshReleaseLine) + '\.\d+$'
+        $candidates = @($releases | Where-Object {
+            $_.tag_name -match $linePattern -and -not $_.prerelease -and -not $_.draft
+        } | Sort-Object { [version]($_.tag_name -replace '^v', '') } -Descending)
 
-        # Find the Windows x64 MSI asset (e.g., PowerShell-7.5.4-win-x64.msi)
+        if ($candidates.Count -eq 0) {
+            Write-Log "No stable PowerShell $PwshReleaseLine release found in the GitHub API response." -Level WARN
+            return $null
+        }
+
+        $release = $candidates[0]
+        $version = $release.tag_name -replace '^v', ''
+
+        # Find the Windows x64 MSI asset (e.g., PowerShell-7.6.10-win-x64.msi)
         $asset = $release.assets | Where-Object {
             $_.name -match '-win-x64\.msi$'
         } | Select-Object -First 1
 
         if (-not $asset) {
-            Write-Log "Could not find Windows x64 MSI asset in release." -Level WARN
+            Write-Log "Could not find Windows x64 MSI asset in release $($release.tag_name)." -Level WARN
             return $null
         }
 
-        Write-Log "Latest PowerShell 7: $version"
+        Write-Log "Latest PowerShell $PwshReleaseLine`: $version"
         Write-Log "MSI asset: $($asset.name) ($([math]::Round($asset.size / 1MB, 1)) MB)"
         return [PSCustomObject]@{
             Version     = $version

@@ -529,7 +529,7 @@ Downloads the latest OneDrive per-machine installer from Microsoft and installs 
 
 **Script:** `PowerShell7\Update-PowerShell7.ps1`
 
-Downloads the latest PowerShell 7 MSI from GitHub Releases and installs it silently.
+Downloads the latest PowerShell 7.6 LTS MSI from GitHub Releases and installs it silently. PowerShell 7.7 and later ship no MSI, so the image stays on the 7.6 LTS line until the script is deliberately moved to MSIX.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
