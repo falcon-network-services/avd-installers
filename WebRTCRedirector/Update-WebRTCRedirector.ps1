@@ -22,6 +22,12 @@
     signal. Where the version cannot be read and the component is already installed,
     the install is skipped rather than attempted blindly.
 
+    The MSI does not upgrade an older installed version in place: msiexec returns
+    1638 (another version of this product is already installed). Where the
+    downloaded version is newer, the installed version is removed by its product
+    code first, then the new MSI is installed. A published MSI older than the
+    installed build is never installed, since that would be a downgrade.
+
 .PARAMETER SkipUpdate
     If specified, skips the download/install (detection only).
 
@@ -232,6 +238,36 @@ function Install-WebRTCRedirector {
     return $process.ExitCode
 }
 
+function Uninstall-WebRTCRedirector {
+    <#
+    .SYNOPSIS
+        Removes the installed WebRTC Redirector Service by its MSI product code.
+    .DESCRIPTION
+        The redirector MSI does not perform a major upgrade over an older version: msiexec
+        returns 1638 (another version of this product is already installed). The supported
+        update path is to remove the installed version and install the new one.
+    #>
+    param([Parameter(Mandatory)]$Installed)
+
+    $productCode = Split-Path -Path $Installed.UninstallKey -Leaf
+    if ($productCode -notmatch '^\{[0-9A-Fa-f-]{36}\}$') {
+        throw "Cannot remove $($Installed.DisplayName) $($Installed.DisplayVersion): uninstall key '$productCode' is not an MSI product code."
+    }
+
+    Write-Log "Removing $($Installed.DisplayName) $($Installed.DisplayVersion) ($productCode) before installing the new version."
+    $msiLog = Join-Path $LogPath "WebRTCRedirector-MSI-Uninstall.log"
+    $arguments = "/x $productCode /qn /norestart /L*v `"$msiLog`""
+    $process = Start-Process -FilePath "msiexec.exe" -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+    Write-Log "MSI uninstall exit code: $($process.ExitCode)"
+
+    if ($process.ExitCode -notin @(0, 3010)) {
+        throw "Removal of $($Installed.DisplayName) $($Installed.DisplayVersion) failed with exit code $($process.ExitCode). See the verbose MSI log at $msiLog"
+    }
+    if (Get-InstalledWebRTCVersion) {
+        throw "$($Installed.DisplayName) is still detected after an uninstall that reported success. See the verbose MSI log at $msiLog"
+    }
+}
+
 function Test-WebRTCService {
     <#
     .SYNOPSIS
@@ -280,8 +316,18 @@ try {
 
         $installedVer = if ($installed) { $installed.DisplayVersion } else { $null }
 
+        $parsedInstalled = $null
+        $parsedMsi = $null
+        $versionsParsed = $installedVer -and $msiVersion -and
+            [version]::TryParse($installedVer, [ref]$parsedInstalled) -and
+            [version]::TryParse($msiVersion, [ref]$parsedMsi)
+
         if ($installedVer -and $msiVersion -and $installedVer -eq $msiVersion) {
             Write-Log "Already at latest version: $installedVer. Skipping install."
+        } elseif ($versionsParsed -and $parsedMsi -lt $parsedInstalled) {
+            # The published MSI is older than the installed build. Removing the newer
+            # build to install an older one would be a downgrade, so leave it in place.
+            Write-Log "Installed version $installedVer is newer than the published MSI $msiVersion. Skipping install." -Level WARN
         } elseif (-not $msiVersion -and $installedVer) {
             # Without a version to compare, reinstalling the same package is what
             # produces 1603 on this MSI. The installed component is left alone and the
@@ -289,6 +335,9 @@ try {
             Write-Log "Could not determine the MSI version, and version $installedVer is already installed. Skipping install; this run did not verify that the installed version is current." -Level WARN
         } else {
             $preVersion = if ($installed) { $installed.DisplayVersion } else { "none" }
+            if ($installed) {
+                Uninstall-WebRTCRedirector -Installed $installed
+            }
             $exitCode = Install-WebRTCRedirector -MsiPath $msiFile
 
             $postInstall = Get-InstalledWebRTCVersion

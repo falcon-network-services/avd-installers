@@ -110,8 +110,9 @@ function Get-InstalledVCRedist {
                 try { $name = $props.DisplayName } catch {}
                 if (-not $name) { continue }
 
-                # Match "Microsoft Visual C++ 2015-2022 Redistributable" entries
-                if ($name -match 'Visual C\+\+.*2015-20(22|24|25|26).*Redistributable') {
+                # Match "Microsoft Visual C++ 2015-2022 Redistributable" entries and the
+                # "Microsoft Visual C++ v14 Redistributable" name used from 14.50 onward
+                if ($name -match 'Visual C\+\+ (v14|.*2015-20(22|24|25|26)).*Redistributable') {
                     $version = $null
                     try { $version = $props.DisplayVersion } catch {}
 
@@ -202,7 +203,7 @@ try {
     Write-Log "================================================================="
 
     # Detect current installations
-    $installed = Get-InstalledVCRedist
+    $installed = @(Get-InstalledVCRedist)
     if ($installed.Count -gt 0) {
         Write-Log "Currently installed VC++ Redistributables:"
         foreach ($vc in $installed) {
@@ -255,13 +256,15 @@ try {
     # Final verification
     Write-Log "-----------------------------------------------------------------"
     Write-Log "Post-install verification:"
-    $finalInstalled = Get-InstalledVCRedist
+    $finalInstalled = @(Get-InstalledVCRedist)
     if ($finalInstalled.Count -gt 0) {
         foreach ($vc in $finalInstalled) {
             Write-Log "  $($vc.DisplayName) - Version: $($vc.DisplayVersion)"
         }
     } else {
-        Write-Log "WARNING: No VC++ Redistributable detected after install." -Level WARN
+        # A run that ends with nothing detected must fail, so the summary never reports
+        # SUCCESS for a runtime that is not on the image.
+        throw "No VC++ Redistributable detected after the update run."
     }
 
     # Cleanup

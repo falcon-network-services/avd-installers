@@ -155,10 +155,13 @@ function Get-LatestBitwardenRelease {
         $tagName = $desktopRelease.tag_name  # e.g., "desktop-v2026.1.0"
         $version = $tagName -replace '^desktop-v', ''
 
-        # Find the Windows installer asset (e.g., Bitwarden-Installer-2026.1.0.exe)
+        # Find the Windows installer asset. From desktop-v2026.11.0 every desktop asset
+        # carries a build prefix: bit- (commercial) or oss- (open source), for example
+        # bit-Bitwarden-Installer-2026.11.0.exe. Earlier releases have no prefix. The
+        # commercial build is the one deployed; the oss- build is never matched.
         $asset = $desktopRelease.assets | Where-Object {
-            $_.name -match '^Bitwarden-Installer-.*\.exe$'
-        } | Select-Object -First 1
+            $_.name -match '^(bit-)?Bitwarden-Installer-[\d.]+\.exe$'
+        } | Sort-Object { if ($_.name -like 'bit-*') { 0 } else { 1 } } | Select-Object -First 1
 
         if (-not $asset) {
             Write-Log "Could not find Windows installer asset in release $tagName." -Level WARN
