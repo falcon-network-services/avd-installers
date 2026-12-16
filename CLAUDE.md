@@ -18,7 +18,9 @@ Falcon Network Services maintains shared conventions in the sibling repo at `../
 
 **Conflict resolution:**
 
-Where this repo's conventions (the Conventions section below) differ from `fns1-conventions`, the conventions in this CLAUDE.md take precedence for repo-specific patterns (PowerShell function structure, parameter sets, AVD customizations). The shared conventions take precedence for documentation style (no em dashes), document references (FNS1- IDs), and cross-cutting concerns.
+Where this repo's conventions (the Conventions section below) differ from `fns1-conventions`, the conventions in this CLAUDE.md take precedence for repo-specific patterns (PowerShell function structure, parameter sets, AVD customizations). The shared conventions take precedence for documentation style (no em dashes), document references, and cross-cutting concerns.
+
+Document IDs use the `FNS-` company prefix (for example `FNS-SOP-AVD-IMAGEUPDATE-001`, `FNS-SOP-AVD-SESSIONLOCK-001`), never `FNS1-`. `fns1` survives only in the public domain `fns1.com`, the AD domain `fns1.local`, and repository names such as `fns1-conventions`. Where a file in `fns1-conventions` still shows an `FNS1-` document ID, use the `FNS-` form.
 
 ## Project Overview
 
