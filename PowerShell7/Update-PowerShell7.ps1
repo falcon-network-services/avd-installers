@@ -134,7 +134,10 @@ function Get-LatestPwshRelease {
     try {
         $headers = @{ "User-Agent" = "PowerShell-AVD-GoldImage" }
         $response = Invoke-WebRequest -Uri $GitHubReleasesApi -UseBasicParsing -Headers $headers -TimeoutSec 30
-        $releases = @($response.Content | ConvertFrom-Json)
+        # Windows PowerShell 5.1 emits a JSON array from ConvertFrom-Json as one
+        # object, so @() alone would wrap the whole list as a single item and the
+        # filter below would match nothing. ForEach-Object enumerates it on 5.1 and 7.
+        $releases = @(($response.Content | ConvertFrom-Json) | ForEach-Object { $_ })
 
         # Stable releases on the tracked line only (e.g. v7.6.10), newest first
         $linePattern = '^v' + [regex]::Escape($PwshReleaseLine) + '\.\d+$'
@@ -331,7 +334,10 @@ try {
 
         $release = Get-LatestPwshRelease
         if (-not $release) {
-            Write-Log "Could not resolve download URL. Skipping update, applying customizations only." -Level WARN
+            if (-not $installed) {
+                throw "Could not resolve the PowerShell $PwshReleaseLine download and PowerShell 7 is not installed. Nothing was installed."
+            }
+            Write-Log "Could not resolve download URL. PowerShell 7 $($installed.Version) is installed; applying customizations only." -Level WARN
         } else {
             # Check if already at latest (normalize version segments for comparison)
             $installedNorm = if ($installed) { Get-NormalizedVersion $installed.Version } else { "" }
@@ -352,12 +358,18 @@ try {
                 $exitCode = Install-Pwsh -MsiPath $msiFile
 
                 $postInstall = Get-InstalledPwshVersion
-                if ($postInstall) {
-                    if ($postInstall.Version -ne $preVersion) {
-                        Write-Log "Updated: $preVersion -> $($postInstall.Version)"
+                if (-not $postInstall) {
+                    if ($exitCode -eq 1618 -or $exitCode -eq 3010) {
+                        Write-Log "PowerShell 7 not detected after install (exit code $exitCode, non-fatal)." -Level WARN
                     } else {
-                        Write-Log "Version unchanged after install: $($postInstall.Version)"
+                        throw "PowerShell 7 not detected after an install that reported exit code $exitCode."
                     }
+                } elseif ($postInstall.Version -ne $preVersion) {
+                    Write-Log "Updated: $preVersion -> $($postInstall.Version)"
+                } elseif ($exitCode -eq 1618 -or $exitCode -eq 3010) {
+                    Write-Log "Version unchanged after install: $($postInstall.Version) (exit code $exitCode, non-fatal)." -Level WARN
+                } else {
+                    throw "Version unchanged after install: $($postInstall.Version), expected $($release.Version)."
                 }
             }
         }
