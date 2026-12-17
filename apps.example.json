@@ -50,6 +50,10 @@
             "name": "GitHubCLI"
         },
         {
+            "name": "AzureStorageExplorer",
+            "_comment": "Installed per-machine; removes stale per-user copies at each user's next sign-in via Active Setup"
+        },
+        {
             "name": "NotepadPlusPlus"
         },
         {

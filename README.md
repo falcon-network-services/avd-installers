@@ -66,6 +66,8 @@ avd-installers/
 ├── README.md
 ├── AdobeReaderDC/
 │   └── Update-AdobeReaderDC.ps1
+├── AzureStorageExplorer/
+│   └── Update-AzureStorageExplorer.ps1
 ├── Bitwarden/
 │   └── Update-Bitwarden.ps1
 ├── ClaudeDesktop/
@@ -134,6 +136,7 @@ avd-installers/
 | `Git` | none |
 | `NodeJS` | none |
 | `GitHubCLI` | none |
+| `AzureStorageExplorer` | none |
 | `NotepadPlusPlus` | none |
 | `Bitwarden` | none |
 | `Pandoc` | none |
@@ -181,9 +184,10 @@ The orchestrator runs applications in this order, optimized for dependencies:
 | 12 | Git for Windows | Prerequisite for tooling that acts on a working tree |
 | 13 | Node.js LTS | Runtime for Node-based tooling; assumes Git is present |
 | 14 | GitHub CLI | Repository operations against a Git working tree |
-| 15 | Notepad++ | Developer tooling |
-| 16 | Bitwarden | Password manager |
-| 17 | Pandoc | Document converter |
+| 15 | Azure Storage Explorer | Azure storage tooling |
+| 16 | Notepad++ | Developer tooling |
+| 17 | Bitwarden | Password manager |
+| 18 | Pandoc | Document converter |
 
 ### Output
 
@@ -201,7 +205,7 @@ The orchestrator produces a summary report at the end of each run:
 3    Microsoft Edge                      SUCCESS   01:30
 ...
 ------------------------------------------------------------
-Total: 17 apps | 17 succeeded | 0 failed
+Total: 18 apps | 18 succeeded | 0 failed
 Total elapsed time: 00:14:22
 Source: falcon-network-services/avd-installers @ v1.0.0 (commit <40-character SHA>)
 ```
@@ -232,6 +236,31 @@ Downloads and installs Adobe Acrobat Reader DC. Handles both fresh installs (bas
 - Disables cloud services and online features
 - Configures Protected Mode for AppContainer (AVD compatibility)
 - Removes desktop shortcut
+
+---
+
+### Azure Storage Explorer
+
+**Script:** `AzureStorageExplorer\Update-AzureStorageExplorer.ps1`
+
+Downloads the latest Azure Storage Explorer Windows x64 installer from GitHub Releases, verifies the Authenticode signer is Microsoft Corporation, and installs it per-machine to `C:\Program Files\Microsoft Azure Storage Explorer`.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `-SkipUpdate` | Switch | | Skip download/install, apply customizations only |
+| `-KeepInstallers` | Switch | | Retain downloaded files after install |
+
+**Version detection:** GitHub Releases API `releases/latest` for `microsoft/AzureStorageExplorer`, asset `StorageExplorer-windows-x64.exe`. The `go.microsoft.com` fwlink (LinkId=708343) is not used because it has served an out-of-support build. Installed version is read from the Inno Setup uninstall entry, falling back to the `StorageExplorer.exe` product version.
+
+**Install method:** Inno Setup `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /ALLUSERS`, with a setup log at `%SystemRoot%\Logs\Software\AzureStorageExplorer-Setup.log`. The installer adds the .NET runtime Storage Explorer needs when it is missing.
+
+**Auto-update handling:** Storage Explorer has no setting, policy, service, or scheduled task that turns off its update check, and the vendor has declined to add one ([issue 7811](https://github.com/microsoft/AzureStorageExplorer/issues/7811)). A standard user cannot update the per-machine copy, but the installer offers an "install for me only" option that puts a per-user copy in `%LOCALAPPDATA%\Programs`, which then shadows the image version. The script therefore:
+- Registers an Active Setup component (`FNS-AzureStorageExplorer-PerUserCleanup`) whose version tracks the installed app version. At each user's next sign-in after a new image version it silently uninstalls any per-user copy. Settings and saved connections in `%APPDATA%\StorageExplorer` are kept
+- Reports per-user copies found in local profiles on the image VM
+- Disables any Storage Explorer services or scheduled tasks (none are installed by current releases)
+- Removes desktop shortcuts
+
+**Sign-in:** The Windows default is the OS authentication broker, which uses the Entra PRT on hybrid joined session hosts. The setting is per user and the script does not change it.
 
 ---
 
