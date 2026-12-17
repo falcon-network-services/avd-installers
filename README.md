@@ -34,24 +34,24 @@ Copy `apps.example.json` to `C:\Scripts\apps.json` on the gold image and trim it
 
 ### 2. Run the bootstrap one-liner (elevated PowerShell)
 
-The one-liners below run release **v1.0.0**. To run a different release, change the tag in the URL. The bootstrap, the orchestrator, and every application script are all fetched from that tag. See [Releases and Version Pinning](#releases-and-version-pinning).
+The one-liners below run release **v1.1.0**. To run a different release, change the tag in the URL. The bootstrap, the orchestrator, and every application script are all fetched from that tag. See [Releases and Version Pinning](#releases-and-version-pinning).
 
 **Full update** (downloads and installs everything listed in the config):
 
 ```powershell
-$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f;[System.IO.File]::Delete($f)
+$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.1.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f;[System.IO.File]::Delete($f)
 ```
 
 **Customizations only** (no downloads/installs):
 
 ```powershell
-$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f -SkipUpdate;[System.IO.File]::Delete($f)
+$f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.1.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f -SkipUpdate;[System.IO.File]::Delete($f)
 ```
 
 **Private forks:** this repository is public, so the one-liners above need no token. A private fork requires a GitHub Personal Access Token with Contents read permission (replace `<PAT>`):
 
 ```powershell
-$f="$env:TEMP\Invoke-GoldImage.ps1";$t="<PAT>";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing -Headers @{Authorization="token $t"};& $f -GitHubToken $t;[System.IO.File]::Delete($f)
+$f="$env:TEMP\Invoke-GoldImage.ps1";$t="<PAT>";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.1.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing -Headers @{Authorization="token $t"};& $f -GitHubToken $t;[System.IO.File]::Delete($f)
 ```
 
 > All scripts require **Run as Administrator**. Logs are written to `%SystemRoot%\Logs\Software\`.
@@ -162,7 +162,7 @@ Apps always run in the dependency order shown in the Execution Order table below
 
 ### Bootstrap Script
 
-**`Invoke-GoldImage.ps1`** downloads the orchestrator from GitHub and executes it, passing all parameters through. It fetches the orchestrator from the release tag it was published under and passes that tag to the orchestrator as `-GitHubRef`, so a run started from the `v1.0.0` one-liner uses `v1.0.0` end to end. Changes merged to `main` reach gold images only when a new release is tagged and the one-liner is updated.
+**`Invoke-GoldImage.ps1`** downloads the orchestrator from GitHub and executes it, passing all parameters through. It fetches the orchestrator from the release tag it was published under and passes that tag to the orchestrator as `-GitHubRef`, so a run started from the `v1.1.0` one-liner uses `v1.1.0` end to end. Changes merged to `main` reach gold images only when a new release is tagged and the one-liner is updated.
 
 ### Execution Order
 
@@ -207,7 +207,7 @@ The orchestrator produces a summary report at the end of each run:
 ------------------------------------------------------------
 Total: 18 apps | 18 succeeded | 0 failed
 Total elapsed time: 00:14:22
-Source: falcon-network-services/avd-installers @ v1.0.0 (commit <40-character SHA>)
+Source: falcon-network-services/avd-installers @ v1.1.0 (commit <40-character SHA>)
 ```
 
 ---
