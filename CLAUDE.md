@@ -31,11 +31,11 @@ PowerShell scripts for maintaining Azure Virtual Desktop (AVD) Gold Images. Each
 ```
 Update-GoldImage.ps1             # Config-driven orchestrator - fetches scripts from GitHub
 Invoke-GoldImage.ps1             # Bootstrap script - downloads and runs the orchestrator
-apps.example.json                # Template config showing all 17 apps with parameters
+apps.example.json                # Template config showing all 18 apps with parameters
 {AppName}/Update-{AppName}.ps1   # Individual updater scripts (standalone)
 ```
 
-**17 applications:** VCRedist, PowerShell7, MicrosoftEdge, GoogleChrome, FirefoxESR, AdobeReaderDC, Microsoft365Apps, OneDrive, MicrosoftTeams, WebRTCRedirector, ClaudeDesktop, Git, NodeJS, GitHubCLI, NotepadPlusPlus, Bitwarden, Pandoc
+**18 applications:** VCRedist, PowerShell7, MicrosoftEdge, GoogleChrome, FirefoxESR, AdobeReaderDC, Microsoft365Apps, OneDrive, MicrosoftTeams, WebRTCRedirector, ClaudeDesktop, Git, NodeJS, GitHubCLI, AzureStorageExplorer, NotepadPlusPlus, Bitwarden, Pandoc
 
 ## Conventions
 

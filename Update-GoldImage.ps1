@@ -23,9 +23,10 @@
     12. Git for Windows
     13. Node.js LTS
     14. GitHub CLI
-    15. Notepad++
-    16. Bitwarden
-    17. Pandoc
+    15. Azure Storage Explorer
+    16. Notepad++
+    17. Bitwarden
+    18. Pandoc
 
     Features:
     - Config-driven app selection (apps.json)
@@ -232,6 +233,13 @@ $AppDefinitions = @(
         Name               = "GitHubCLI"
         DisplayName        = "GitHub CLI"
         ScriptFile         = "GitHubCLI/Update-GitHubCLI.ps1"
+        SupportsSkipUpdate = $true
+        ValidParams        = @()
+    },
+    @{
+        Name               = "AzureStorageExplorer"
+        DisplayName        = "Azure Storage Explorer"
+        ScriptFile         = "AzureStorageExplorer/Update-AzureStorageExplorer.ps1"
         SupportsSkipUpdate = $true
         ValidParams        = @()
     },
