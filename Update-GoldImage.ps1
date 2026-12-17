@@ -98,7 +98,7 @@ param(
     # Release tag this orchestrator belongs to. Bumped in the release commit before tagging,
     # so tag vX.Y.Z always contains an orchestrator that defaults to vX.Y.Z.
     [Alias('GitHubBranch')]
-    [string]$GitHubRef = "v1.0.0",
+    [string]$GitHubRef = "v1.1.0",
 
     [string]$GitHubToken
 )

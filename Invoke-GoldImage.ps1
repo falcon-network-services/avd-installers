@@ -12,12 +12,12 @@
     Pass -GitHubRef to run a different tag, branch, or commit SHA (for example, a feature
     branch under test). Running from main is unpinned and is for testing only.
 
-    Public repo one-liner (paste into elevated PowerShell; replace v1.0.0 with the
+    Public repo one-liner (paste into elevated PowerShell; replace v1.1.0 with the
     release approved for this image):
-    $f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f;[System.IO.File]::Delete($f)
+    $f="$env:TEMP\Invoke-GoldImage.ps1";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.1.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing;& $f;[System.IO.File]::Delete($f)
 
     Private repo one-liner (replace <PAT> with your token):
-    $f="$env:TEMP\Invoke-GoldImage.ps1";$t="<PAT>";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.0.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing -Headers @{Authorization="token $t"};& $f -GitHubToken $t;[System.IO.File]::Delete($f)
+    $f="$env:TEMP\Invoke-GoldImage.ps1";$t="<PAT>";[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/falcon-network-services/avd-installers/v1.1.0/Invoke-GoldImage.ps1' -OutFile $f -UseBasicParsing -Headers @{Authorization="token $t"};& $f -GitHubToken $t;[System.IO.File]::Delete($f)
 
 .NOTES
     Author: Falcon Network Services LLC
@@ -31,7 +31,7 @@ $ErrorActionPreference = "Stop"
 
 # Release this bootstrap belongs to. Bumped in the release commit before tagging, so the
 # tag vX.Y.Z always contains a bootstrap and orchestrator that default to vX.Y.Z.
-$ReleaseTag = "v1.0.0"
+$ReleaseTag = "v1.1.0"
 
 $repo = "falcon-network-services/avd-installers"
 $ref  = $ReleaseTag
