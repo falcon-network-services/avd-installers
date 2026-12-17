@@ -20,8 +20,8 @@
     the per-machine copy, but the Inno Setup installer then offers an "install for me
     only" option that puts a per-user copy in %LOCALAPPDATA%\Programs. That copy
     shadows the image version in the user's profile and is never serviced by the
-    image. A stale per-user 1.39.1 copy in an FSLogix profile is what broke Storage
-    Explorer on fns-avd2-01 in December 2026 (empty menus, sign-in never finished).
+    image. On a session host a stale per-user copy in an FSLogix profile has shown
+    empty menus and a sign-in that never finished.
 
     Controls applied, in place of an updater switch that does not exist:
     - Per-machine install, so users cannot change the image version.
